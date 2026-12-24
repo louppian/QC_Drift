@@ -1,19 +1,21 @@
-"""Build Phase 3 NPZ from RAW_IMAGE using the supplied Phase 2 exporter."""
+"""Build Phase 3 NPZ with Phase 2 GUNet segmentation and STN alignment."""
 from pathlib import Path
 from datetime import datetime
-import json
 import re
+import sys
 import numpy as np
 import pandas as pd
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from Model.LabelOnlyPreprocess import normalize_images
+
 OUT = ROOT / 'Result/Phase3/B_export'
 LOCAL_CXR_ROOT = Path('D:/InhaUH_CXR')
 SERVER_CXR_PREFIX = '/shared/home/mai/JeongGeon/Private/CXR/'
 TARGET_SIZE = 1024
 RAW_EXTS = ('.jpg', '.jpeg', '.png')
-SEED = 20261022
 ROI_ORDER = ('RT', 'LT', 'RB', 'LB')
 
 def resolve_raw_image(npz_image_path: Path) -> Path | None:
@@ -118,38 +120,36 @@ def main():
     for ms_id, group in mapping.groupby('ms_id', sort=True):
         rows = group.sort_values('seq2')
         labels = rows.uid2.tolist()
-        images = np.stack([load_image(image_map[u]) for u in labels])
-        assert images.shape == (7,1024,1024) and images.dtype == np.uint8
+        raw_images = [load_image(image_map[u]) for u in labels]
+        images = np.stack(normalize_images(raw_images)).astype(np.float32)
+        assert images.shape == (7,512,512) and np.isfinite(images).all()
+        original_reading = d.loc[rows.phase2_uid2, ['old_' + roi for roi in ROI_ORDER]].to_numpy()
+        assert np.isfinite(original_reading).all()
+        assert np.equal(original_reading, np.round(original_reading)).all()
+        assert ((original_reading >= 0) & (original_reading <= 4)).all()
+        original_reading = original_reading.astype(np.int64)
         blank = np.zeros((7,4), dtype=object)
-        original = d.loc[rows.phase2_uid2.tolist(), ['old_' + roi for roi in ROI_ORDER]].to_numpy()
-        assert np.isfinite(original).all() and np.equal(original, np.round(original)).all()
-        assert ((original >= 0) & (original <= 4)).all()
-        original = original.astype(np.int64)
         path = dest / f'{ms_id}.npz'
         np.savez(path, patient_id=ms_id, user_id='Phase3',
                  timestamp=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                  gallery=np.array(labels), original_images=images,
                  inference=blank, inference_edit=blank.copy(),
                  inference_posthoc=np.array(None, dtype=object),
-                 original_reading=original)
+                 original_reading=original_reading)
         with np.load(path, allow_pickle=True) as z:
             assert set(z.files) == required
             assert z['gallery'].tolist() == labels
-            assert z['original_images'].shape == (7,1024,1024)
-            assert z['original_images'].dtype == np.uint8
+            assert z['original_images'].shape == (7,512,512)
+            assert z['original_images'].dtype == np.float32
+            assert np.array_equal(z['original_reading'], original_reading)
             assert np.array_equal(z['original_images'], images)
             for field in ('inference','inference_edit'):
                 assert z[field].shape == (7,4) and np.all(z[field] == 0)
             assert z['inference_posthoc'].item() is None
-            assert np.array_equal(z['original_reading'], original)
+        print(f'{ms_id}: GUNet + STN, {images.shape}, original_reading verified', flush=True)
     assert len(list(dest.glob('*.npz'))) == 47
-    summary = dict(seed=SEED, sequences=47, presentations=329, unique_images=300,
-                   patients=33, additional_presentations=29, source=str(LOCAL_CXR_ROOT),
-                   image_shape=[7,1024,1024], dtype='uint8', blank_score=0,
-                   pixel_equality_verified=True, input='RAW_IMAGE', mapping_preserved=True,
-                   field_count=9, roi_order=list(ROI_ORDER),
-                   original_reading_source='c1_read_results old_RT,old_LT,old_RB,old_LB')
-    print(json.dumps(summary))
+    print('Verified 47 sequences / 329 presentations / 300 unique images; 512x512; 9 fields', flush=True)
+
 
 
 if __name__ == '__main__':
