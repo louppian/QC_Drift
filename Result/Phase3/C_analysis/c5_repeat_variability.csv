@@ -1,0 +1,5 @@
+﻿reader_id,population,roi,metric,numerator,denominator,patients,unit,estimate,ci_low,ci_high,valid,bootstrap,seed,cluster,event_patients,boot_at_0,boot_at_1,images,pairs
+reader1,hidden_duplicate,RB,ACC,20,29,11,%,68.96551724137932,50.0,81.81818181818183,20000,20000,20261224,patient,8.0,0.0,5.0,29,29
+reader1,hidden_duplicate,RB,MAE,9,29,11,grade,0.3103448275862069,0.18181818181818182,0.5,20000,20000,20261224,patient,,,,29,29
+reader2,hidden_duplicate,RB,ACC,18,29,11,%,62.06896551724138,44.827586206896555,83.33333333333334,20000,20000,20261224,patient,11.0,0.0,32.0,29,29
+reader2,hidden_duplicate,RB,MAE,11,29,11,grade,0.3793103448275862,0.16666666666666666,0.5517241379310345,20000,20000,20261224,patient,,,,29,29
