@@ -30,6 +30,18 @@ SPLITS = range(5)
 CACHE = ROOT / 'checkpoint/Phase3/c6_paired_cross'
 
 
+def manifest_rows(path, uids):
+    cols = ['uid', 'patient_id', 'src_frame', *ROI]
+    rows = pd.read_csv(path, usecols=lambda col: col in cols, dtype=str, keep_default_na=False)
+    rows['uid'] = rows.uid.str.strip()
+    rows = rows[rows.uid.isin(uids)].set_index('uid', verify_integrity=True)
+    if len(rows) != len(uids):
+        raise ValueError(f'{path}: missing {len(uids) - len(rows)} Phase 3 image UIDs')
+    rows['patient_id'] = rows.patient_id.str.strip()
+    rows[ROI] = rows[ROI].apply(pd.to_numeric, errors='coerce')
+    return rows.loc[uids]
+
+
 def load_data(manifest):
     readings, patients = phase3.readings()
     first, second = [g.set_index('uid', verify_integrity=True).sort_index()
@@ -37,14 +49,36 @@ def load_data(manifest):
     shared = ['pid'] + [f'{t}_{r}' for t in ('old', 'new') for r in ROI]
     if len(first) != 300 or not first[shared].equals(second[shared]) or set(first.pid) != set(patients):
         raise ValueError('Expected two complete readings of the same 300 images from 33 patients')
-    df = pd.read_csv(manifest, usecols=['uid', 'patient_id', *ROI])
-    df = df.set_index('uid', verify_integrity=True).loc[first.index].reset_index()
     labels = np.stack([d[[f'{t}_{r}' for r in ROI]].to_numpy()
                        for d, t in [(first, 'old'), (first, 'new'), (first, 'ext'), (second, 'ext')]])
-    if not np.array_equal(df.patient_id, first.pid) or not np.array_equal(df[ROI], labels[0]):
-        raise ValueError('Patient IDs or original grades differ between the manifest and Phase 3')
     if not np.isin(labels, range(5)).all():
         raise ValueError('All four ROI grades must be in 0..4')
+
+    # Phase 2 selected these images from unified_labels. Phase 3 supplies all
+    # four readings and the patient groups used for every split.
+    def differences(rows):
+        counts = (rows[ROI].to_numpy() != labels[0]).sum(axis=0)
+        return dict(patient_id=int((rows.patient_id != first.pid).sum()), **dict(zip(ROI, map(int, counts))))
+
+    source = manifest_rows(ROOT / 'CXR/unified_labels.csv', first.index)
+    mismatch = differences(source)
+    if any(mismatch.values()):
+        raise ValueError(f'unified_labels.csv vs Phase 3 mismatch counts: {mismatch}')
+
+    merged = manifest_rows(manifest, first.index)
+    print(f'Phase 3: 300 images, 33 patients | Merged vs Phase 3 mismatch counts: {differences(merged)}',
+          flush=True)
+    # UID identifies the normalized PNG and mask. Reject conflicting source
+    # images or a split/merge of patient identities even if the UIDs match.
+    if 'src_frame' in merged:
+        changed = merged.src_frame.str.strip().str.lower() != source.src_frame.str.strip().str.lower()
+        if changed.any():
+            raise ValueError(f'Merged source frame differs for {changed.sum()} Phase 3 image UIDs')
+    links = pd.concat([first.pid, merged.patient_id], axis=1).drop_duplicates()
+    if links.patient_id.eq('').any() or not links.pid.is_unique or not links.patient_id.is_unique:
+        raise ValueError('Merged and Phase 3 patient groups differ for the matched image UIDs')
+    df = first[['pid']].rename(columns={'pid': 'patient_id'}).reset_index()
+    df[ROI] = labels[0]
     return df, labels.astype(np.int64)
 
 
