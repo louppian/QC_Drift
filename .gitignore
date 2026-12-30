@@ -28,8 +28,19 @@
 /document/server_file_comparison.md
 /document/server_file_comparison.json
 
-/Result_old/Phase2A/npz_sequences/*
-!/Result_old/Phase2A/npz_sequences/*.csv
 
 # Replayed patient-level predictions stay on the server
 /Result/**/*.npz
+/Result/Phase3/A_selection/images/*.png
+/Result/Phase3/A_selection/images_add/*.png
+/Result/Phase3/B_export/npz_sequences.zip
+
+# Current research documents
+/document/*
+!/document/readme.md
+!/document/Methods.md
+!/document/Results.md
+!/document/Outline.md
+!/document/phase1_plan.md
+!/document/phase2_plan.md
+!/document/phase3_plan.md

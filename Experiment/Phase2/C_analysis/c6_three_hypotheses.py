@@ -40,10 +40,10 @@ def main():
     b, b_boot, b_count = rate(old4, data[f'ai_{roi}'].eq(4) & data[f'new_{roi}'].le(3))
     c, c_boot, c_count = rate(old4, data[f'ai_{roi}'].le(3) & data[f'new_{roi}'].le(3))
     common = dict(analysis='original800', roi=roi, bootstrap=B, seed=SEED,
-                  cluster='patient within year', multiplicity='none; exploratory directional contrasts')
+                  cluster='patient within year', multiplicity='none; competing directions of C_minus_B')
     rows = []
     terms = [('T', up-down, up_boot-down_boot), ('B', b, b_boot), ('C', c, c_boot),
-             ('B_minus_C', b-c, b_boot-c_boot), ('C_minus_B', c-b, c_boot-b_boot)]
+             ('C_minus_B', c-b, c_boot-b_boot)]
     for term, point, boot in terms:
         counts = b_count if term == 'B' else c_count if term == 'C' else {}
         rows.append(dict(record_type='hypothesis_estimate', parameter=term,
@@ -52,12 +52,14 @@ def main():
     for term, counts in [('up34_2024', up_count), ('down34_2024', down_count),
                          ('B', b_count), ('C', c_count)]:
         rows.append(dict(record_type='hypothesis_count', parameter=term, **common, **counts))
-    for hypothesis, term in [('H1', 'T'), ('H2_pattern', 'B_minus_C'), ('H3_pattern', 'C_minus_B')]:
+    # H1a/H1b joint conditions are exported by c3_grade_boundary.py.
+    for hypothesis, term, direction in [('H2a', 'C_minus_B', -1), ('H2b', 'C_minus_B', 1)]:
         _, point, boot = next(t for t in terms if t[0] == term)
         stats = interval(point, boot)
-        status = '충족' if stats['lower_one_sided'] > 0 else '반대 방향' if point < 0 else '불충분'
+        passed = stats['lower_one_sided'] > 0 if direction == 1 else stats['upper_one_sided'] < 0
+        status = '충족' if passed else '반대 방향' if direction * point < 0 else '불충분'
         rows.append(dict(record_type='hypothesis_condition', hypothesis=hypothesis, parameter=term,
-                         direction=1, status=status, **common, **stats))
+                         direction=direction, status=status, **common, **stats))
     # Publish c5 aggregates without patient/image IDs, file paths, row indices or hashes.
     aggregate = linkage.loc[~linkage.record_type.isin(['observation', 'source'])].copy()
     aggregate = aggregate.drop(columns=['uid', 'pid', 'source_npz', 'source_index', 'sha256'], errors='ignore')

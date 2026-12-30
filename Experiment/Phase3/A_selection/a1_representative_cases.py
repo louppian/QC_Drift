@@ -46,7 +46,7 @@ s.getRange('A1').format.font.size=16;
 s.getRange('A2:E2').merge(); s.getRange('A2').values=[['선정 합계 / 전체 조합에서 2개씩 선정 시 40개']];
 s.getRange('F2').formulas=[['=SUM(F7:F66)']];
 s.getRange('A3:I3').merge(); s.getRange('A3').values=[['선정 여부: 1=선정, 0=제외, 빈칸=검토 대기. 조합별 적절한 사례를 최대 2개 선정합니다.']];
-s.getRange('A4:I4').merge(); s.getRange('A4').values=[['적절한 사례가 없으면 해당 조합의 비고에 없음 / 추가 사례 요청을 기록합니다.']];
+s.getRange('A4:I4').merge(); s.getRange('A4').values=[['적절한 사례가 없으면 해당 조합의 비고에 없음 / 김정수 교수님 추가 사례 요청을 기록합니다.']];
 s.getRange('A5:I5').merge(); s.getRange('A5').values=[['후보 ID별 GUNet·STN 정규화 512×512 이미지. ROI·등급은 D·E열, 원본 이미지 경로는 L열입니다. 노란 칸은 전문의 입력입니다.']];
 s.getRange('A6:U6').values=[d.headers]; header(s,'A6:U6');
 s.getRange('A7:U66').values=d.rows;
@@ -143,7 +143,7 @@ def main():
             r[5:9] = edits.get(r[0], [None]*4)
         criteria = [list(r) for r in old['판독 기준'].iter_rows(min_row=7,max_row=31,min_col=3,max_col=6,values_only=True)]
         old.close()
-    temp = Path(tempfile.mkdtemp(prefix='phase3a_'))
+    temp = Path(tempfile.mkdtemp(prefix='phase3a_', dir=Path.home()/'.codex/visualizations/2026/10/19/01a1525d-97c8-7053-9453-eb024ece8b4e'))
     payload = dict(rows=rows, criteria=criteria, headers=headers, output=str(OUT/'a1_representative_cases.xlsx'), preview=str(temp))
     subprocess.run([str(RUNTIME/'node/bin/node.exe'),'--input-type=module','-e',WORKBOOK], input=json.dumps(payload,ensure_ascii=False), encoding='utf-8', cwd=RUNTIME/'node', check=True)
     book = load_workbook(payload['output'], read_only=True, data_only=False)

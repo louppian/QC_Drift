@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="504pt" height="504pt" viewBox="0 0 504 504" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-21T17:10:44.853858</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 504 
+L 504 504 
+L 504 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 39.1104 87.6456 
+L 464.8896 87.6456 
+Q 470.69568 87.6456 470.69568 81.9 
+L 470.69568 26.838 
+Q 470.69568 21.0924 464.8896 21.0924 
+L 39.1104 21.0924 
+Q 33.30432 21.0924 33.30432 26.838 
+L 33.30432 81.9 
+Q 33.30432 87.6456 39.1104 87.6456 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 39.1104 169.0416 
+L 464.8896 169.0416 
+Q 470.69568 169.0416 470.69568 163.296 
+L 470.69568 108.234 
+Q 470.69568 102.4884 464.8896 102.4884 
+L 39.1104 102.4884 
+Q 33.30432 102.4884 33.30432 108.234 
+L 33.30432 163.296 
+Q 33.30432 169.0416 39.1104 169.0416 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 39.1104 250.4376 
+L 464.8896 250.4376 
+Q 470.69568 250.4376 470.69568 244.692 
+L 470.69568 189.63 
+Q 470.69568 183.8844 464.8896 183.8844 
+L 39.1104 183.8844 
+Q 33.30432 183.8844 33.30432 189.63 
+L 33.30432 244.692 
+Q 33.30432 250.4376 39.1104 250.4376 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 39.1104 331.8336 
+L 464.8896 331.8336 
+Q 470.69568 331.8336 470.69568 326.088 
+L 470.69568 271.026 
+Q 470.69568 265.2804 464.8896 265.2804 
+L 39.1104 265.2804 
+Q 33.30432 265.2804 33.30432 271.026 
+L 33.30432 326.088 
+Q 33.30432 331.8336 39.1104 331.8336 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 22.176 451.5336 
+L 235.0656 451.5336 
+Q 240.87168 451.5336 240.87168 445.788 
+L 240.87168 369.18 
+Q 240.87168 363.4344 235.0656 363.4344 
+L 22.176 363.4344 
+Q 16.36992 363.4344 16.36992 369.18 
+L 16.36992 445.788 
+Q 16.36992 451.5336 22.176 451.5336 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 268.9344 451.5336 
+L 481.824 451.5336 
+Q 487.63008 451.5336 487.63008 445.788 
+L 487.63008 369.18 
+Q 487.63008 363.4344 481.824 363.4344 
+L 268.9344 363.4344 
+Q 263.12832 363.4344 263.12832 369.18 
+L 263.12832 445.788 
+Q 263.12832 451.5336 268.9344 451.5336 
+z
+" clip-path="url(#p8d36ca6531)" style="fill: #eef4f8; stroke: #32546b; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(179.394531 51.529469)">Phase 1: two original cohorts</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(91.682813 62.727281)">2024: 718 images / 68 patients; 2026: 587 images / 46 patients</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(153.090625 132.925469)">Direction-reversal analysis and controls</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(81.497656 144.123281)">ROI-level corrected signal + between-year boundary AUC difference</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(175.702344 214.321469)">Target selection: RB grade 3–4</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(138.335156 225.519281)">Both ROI and boundary 95% CIs exclude zero</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(127.691406 290.118562)">Blinded rereading: 800 originally selected images</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(91.682813 301.316375)">2024: 500 images / 61 patients; 2026: 300 images / 33 patients</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans'" transform="translate(137.025 312.514187)">Seven consecutive images per mini-sequence</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(82.703925 394.850391)">Supporting analyses</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(85.378613 404.928422)">831 unique images</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(83.482988 415.006453)">1,155 presentations</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(55.064784 425.084484)">287 repeated images / 324 pairs</text>
+   </g>
+   <g id="patch_8">
+    <path d="M 250.053374 333.723259 
+Q 190.309867 347.634124 132.199718 361.164673 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 136.549059 362.20546 
+L 132.199718 361.164673 
+L 135.641951 358.309673 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(314.378184 394.850391)">Historical AI linkage (2026)</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(319.108106 404.928422)">300 images / 33 patients</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(331.533028 415.006453)">Fixed AI predictions</text>
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(310.779591 425.084484)">Original versus reread labels</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 253.946626 333.723259 
+Q 313.690133 347.634124 371.800282 361.164673 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 368.358049 358.309673 
+L 371.800282 361.164673 
+L 367.450941 362.20546 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 252 89.642275 
+Q 252 95.066439 252 98.813551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 254 94.813551 
+L 252 98.813551 
+L 250 94.813551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 252 171.038275 
+Q 252 176.462439 252 180.209551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 254 176.209551 
+L 252 180.209551 
+L 250 176.209551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 252 252.434275 
+Q 252 257.858439 252 261.605551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 254 257.605551 
+L 252 261.605551 
+L 250 257.605551 
+" style="fill: none; stroke: #32546b; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p8d36ca6531">
+   <rect x="10.08" y="10.08" width="483.84" height="478.8"/>
+  </clipPath>
+ </defs>
+</svg>

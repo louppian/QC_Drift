@@ -8,8 +8,8 @@ def main():
     ap.add_argument("--roi", choices=ROIS, default="RB")
     boundary_roi = ap.parse_args().roi
     rows = []
-    conditions = [('H2024', 'T', 1), ('H2024', 'delta_year', 1), ('H2024', 'delta_cutpoint_2024', 1),
-                  ('HAI', 'U', -1), ('HAI', 'delta_year', 1), ('HAI', 'delta_cutpoint_2026', -1)]
+    conditions = [('H1a', 'T', 1), ('H1a', 'delta_year', 1), ('H1a', 'delta_cutpoint_2024', 1),
+                  ('H1b', 'U', -1), ('H1b', 'delta_year', 1), ('H1b', 'delta_cutpoint_2026', -1)]
     for name, data in populations(presentations()).items():
         for roi in ROIS:
             for year in [2024, 2026]:

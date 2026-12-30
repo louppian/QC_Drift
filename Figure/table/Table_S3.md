@@ -1,0 +1,56 @@
+## Table S3. Original versus Reread RB Grades
+
+| record_type | analysis | year | roi | old_grade | new_grade | n |
+| --- | --- | --- | --- | --- | --- | --- |
+| transition | original800 | 2024 | RB | 0 | 0 | 12 |
+| transition | original800 | 2024 | RB | 0 | 1 | 9 |
+| transition | original800 | 2024 | RB | 0 | 2 | 1 |
+| transition | original800 | 2024 | RB | 0 | 3 | 0 |
+| transition | original800 | 2024 | RB | 0 | 4 | 0 |
+| transition | original800 | 2024 | RB | 1 | 0 | 1 |
+| transition | original800 | 2024 | RB | 1 | 1 | 79 |
+| transition | original800 | 2024 | RB | 1 | 2 | 63 |
+| transition | original800 | 2024 | RB | 1 | 3 | 14 |
+| transition | original800 | 2024 | RB | 1 | 4 | 0 |
+| transition | original800 | 2024 | RB | 2 | 0 | 1 |
+| transition | original800 | 2024 | RB | 2 | 1 | 7 |
+| transition | original800 | 2024 | RB | 2 | 2 | 55 |
+| transition | original800 | 2024 | RB | 2 | 3 | 55 |
+| transition | original800 | 2024 | RB | 2 | 4 | 0 |
+| transition | original800 | 2024 | RB | 3 | 0 | 0 |
+| transition | original800 | 2024 | RB | 3 | 1 | 1 |
+| transition | original800 | 2024 | RB | 3 | 2 | 9 |
+| transition | original800 | 2024 | RB | 3 | 3 | 104 |
+| transition | original800 | 2024 | RB | 3 | 4 | 21 |
+| transition | original800 | 2024 | RB | 4 | 0 | 0 |
+| transition | original800 | 2024 | RB | 4 | 1 | 0 |
+| transition | original800 | 2024 | RB | 4 | 2 | 0 |
+| transition | original800 | 2024 | RB | 4 | 3 | 26 |
+| transition | original800 | 2024 | RB | 4 | 4 | 42 |
+| transition | original800 | 2026 | RB | 0 | 0 | 6 |
+| transition | original800 | 2026 | RB | 0 | 1 | 5 |
+| transition | original800 | 2026 | RB | 0 | 2 | 3 |
+| transition | original800 | 2026 | RB | 0 | 3 | 0 |
+| transition | original800 | 2026 | RB | 0 | 4 | 0 |
+| transition | original800 | 2026 | RB | 1 | 0 | 0 |
+| transition | original800 | 2026 | RB | 1 | 1 | 17 |
+| transition | original800 | 2026 | RB | 1 | 2 | 18 |
+| transition | original800 | 2026 | RB | 1 | 3 | 2 |
+| transition | original800 | 2026 | RB | 1 | 4 | 0 |
+| transition | original800 | 2026 | RB | 2 | 0 | 0 |
+| transition | original800 | 2026 | RB | 2 | 1 | 7 |
+| transition | original800 | 2026 | RB | 2 | 2 | 47 |
+| transition | original800 | 2026 | RB | 2 | 3 | 18 |
+| transition | original800 | 2026 | RB | 2 | 4 | 0 |
+| transition | original800 | 2026 | RB | 3 | 0 | 0 |
+| transition | original800 | 2026 | RB | 3 | 1 | 4 |
+| transition | original800 | 2026 | RB | 3 | 2 | 27 |
+| transition | original800 | 2026 | RB | 3 | 3 | 90 |
+| transition | original800 | 2026 | RB | 3 | 4 | 1 |
+| transition | original800 | 2026 | RB | 4 | 0 | 0 |
+| transition | original800 | 2026 | RB | 4 | 1 | 0 |
+| transition | original800 | 2026 | RB | 4 | 2 | 0 |
+| transition | original800 | 2026 | RB | 4 | 3 | 28 |
+| transition | original800 | 2026 | RB | 4 | 4 | 27 |
+
+Source-scale estimates; see column names for denominators and analysis populations.
