@@ -326,35 +326,42 @@ def _load_mask_np(uid):
     return (np.asarray(m, dtype=np.float32) > 0).astype(np.float32)
 
 
-class DorgaMaskDataset(Dataset):
-    """DORGA용: (img, y[4], rel, roi_masks, pat, idx). 마스크에서 rel/roi 생성."""
+def load_dorga_input(uid, image_path=None):
+    """The three DORGA inputs determined solely by the image and lung mask."""
+    x = _PHOTO(_load_img(uid, image_path))
+    if torch.isnan(x).any():
+        x = torch.zeros_like(x)
+    mask_np = _load_mask_np(uid)
+    coords = split_lungs_to_four(mask_np) or REL_BOXES.tolist()
+    rel = torch.tensor(coords, dtype=torch.float32)
+    roi_masks = np.zeros((R, IMG_SIZE, IMG_SIZE), dtype=np.float32)
+    for i in range(R):
+        y0, x0, y1, x1 = coords[i]
+        y0, y1 = int(y0 * IMG_SIZE), int(y1 * IMG_SIZE)
+        x0, x1 = int(x0 * IMG_SIZE), int(x1 * IMG_SIZE)
+        roi_masks[i, y0:y1, x0:x1] = mask_np[y0:y1, x0:x1]
+    return x, rel, torch.from_numpy(roi_masks)
 
-    def __init__(self, df):
-        self.df = df.reset_index(drop=True)
-        self.pat_col = f"pattern{K}"
-        self.has_ip = "image_path" in df.columns
+
+class DorgaMaskDataset(Dataset):
+    """DORGA용: (img, y[4], rel, roi_masks, pat, idx). 라벨과 패턴은 매 학습에서 새로 지정."""
+
+    def __init__(self, df, image_cache=None):
+        self.uids = df[UID_COL].astype(str).tolist()
+        self.paths = df.image_path.tolist() if 'image_path' in df else None
+        self.inputs = [image_cache[uid] for uid in self.uids] if image_cache is not None else None
+        self.labels = torch.from_numpy(df[ROI].to_numpy(dtype=np.int64, copy=True))
+        self.patterns = torch.from_numpy(df[f"pattern{K}"].to_numpy(dtype=np.int64, copy=True))
 
     def __len__(self):
-        return len(self.df)
+        return len(self.uids)
 
     def __getitem__(self, idx):
-        row = self.df.iloc[idx]
-        uid = str(row[UID_COL])
-        x = _PHOTO(_load_img(uid, row["image_path"] if self.has_ip else None))
-        if torch.isnan(x).any():
-            x = torch.zeros_like(x)
-        mask_np = _load_mask_np(uid)
-        coords = split_lungs_to_four(mask_np) or REL_BOXES.tolist()
-        rel = torch.tensor(coords, dtype=torch.float32)
-        roi_masks = np.zeros((R, IMG_SIZE, IMG_SIZE), dtype=np.float32)
-        for i in range(R):
-            y0, x0, y1, x1 = coords[i]
-            y0, y1 = int(y0 * IMG_SIZE), int(y1 * IMG_SIZE)
-            x0, x1 = int(x0 * IMG_SIZE), int(x1 * IMG_SIZE)
-            roi_masks[i, y0:y1, x0:x1] = mask_np[y0:y1, x0:x1]
-        y = torch.tensor([int(row[c]) for c in ROI], dtype=torch.long)   # [RT,LT,RB,LB]
-        pat = torch.tensor(int(row[self.pat_col]), dtype=torch.long)
-        return x, y, rel, torch.from_numpy(roi_masks), pat, idx
+        if self.inputs is None:
+            x, rel, roi_masks = load_dorga_input(self.uids[idx], self.paths[idx] if self.paths else None)
+        else:
+            x, rel, roi_masks = self.inputs[idx]
+        return x, self.labels[idx], rel, roi_masks, self.patterns[idx], idx
 
 
 class ScorerDataset(Dataset):
@@ -421,7 +428,7 @@ def patient_bootstrap_ci(P, Y, patients, n_boot=5000, seed=0):
 # ═══════════════════════════════════════════════════════════
 # DORGA arm 학습
 # ═══════════════════════════════════════════════════════════
-def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepared=None):
+def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepared=None, image_cache=None):
     """For a supplied split, return best-validation predictions in test row order.
 
     The caller scores these predictions against each applicable reading. Only
@@ -450,7 +457,7 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepare
             roi_class[r, c] = (tv[col] == c).sum()
     roi_class = roi_class.to(DEVICE)
 
-    mk = lambda s, sh, dl: DataLoader(DorgaMaskDataset(df[df.split == s]), batch_size=BATCH_SIZE,
+    mk = lambda s, sh, dl: DataLoader(DorgaMaskDataset(df[df.split == s], image_cache), batch_size=BATCH_SIZE,
                                       shuffle=sh, drop_last=dl, num_workers=0, pin_memory=True)
     train_loader, val_loader, test_loader = mk("train", True, True), mk("val", False, False), mk("test", False, False)
     test_patients = df[df.split == "test"][PATIENT_COL].to_numpy()

@@ -5,6 +5,7 @@ assign reading A to 16 patients and B to the other 17. Fit both directions
 and the matched in-domain models. Only D uses both readings of every image.
 Finish one pair at a time within each patient split. All visible GPUs can
 work on the current pair, and completed predictions are shared across pairs.
+Load the 300 image/ROI inputs into shared CPU memory once per training run.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -28,6 +29,7 @@ NAMES = ('original', 'reread', 'reader1', 'reader2')
 PAIRS = tuple(combinations(range(4), 2))
 SPLITS = range(5)
 CACHE = ROOT / 'checkpoint/Phase3/c6_paired_cross'
+IMAGE_CACHE = None
 
 
 def manifest_rows(path, uids):
@@ -134,10 +136,32 @@ def plan(df, labels):
     return jobs, comparisons
 
 
-def bind_gpu(ranks, lock):
+def input_views(uids, buffers):
+    """Views of the same FP32 storage in the parent and each spawned worker."""
     import torch
+    tensors = [torch.frombuffer(buf, dtype=torch.float32).view(len(uids), *shape) for buf, shape in buffers]
+    return dict(zip(uids, zip(*tensors)))
+
+
+def preload_inputs(ctx, uids):
+    from Experiment.Phase1.A_analysis import core
+
+    uids = tuple(map(str, uids))
+    size, r = core.IMG_SIZE, core.R
+    shapes = ((1, size, size), (r, 4), (r, size, size))
+    buffers = [(ctx.RawArray('f', len(uids) * int(np.prod(shape))), shape) for shape in shapes]
+    for uid, dest in tqdm(input_views(uids, buffers).items(), desc='Loading shared inputs', unit='image'):
+        for target, value in zip(dest, core.load_dorga_input(uid)):
+            target.copy_(value)
+    return uids, buffers
+
+
+def bind_gpu(ranks, lock, shared):
+    import torch
+    global IMAGE_CACHE
     torch.cuda.set_device(ranks.get())
     tqdm.set_lock(lock)
+    IMAGE_CACHE = input_views(*shared)
 
 
 def train(df, labels, name, job):
@@ -153,7 +177,7 @@ def train(df, labels, name, job):
     path.parent.mkdir(parents=True, exist_ok=True)
     with (path.parent / 'train.log').open('w', encoding='utf-8', buffering=1) as log, redirect_stdout(log):
         pred = core.run_one_dorga(name, seed, core.EPOCHS, CACHE, arm=name,
-                                  prepared=(part, NAMES[src], NAMES[dst]))
+                                  prepared=(part, NAMES[src], NAMES[dst]), image_cache=IMAGE_CACHE)
     tmp = path.with_suffix('.tmp.npz')
     np.savez(tmp, uid=part.uid.to_numpy(dtype=str)[test], preds=pred)
     tmp.replace(path)
@@ -266,18 +290,15 @@ def main():
     if pending:
         if not core.MRM_W.is_file():
             raise FileNotFoundError(core.MRM_W)
-        for uid in df.uid:
-            core._resolve_img(uid)
-            core._resolve_mask(uid)
         if not workers:
             raise RuntimeError('DORGA training requires a visible CUDA GPU')
-    if workers:
         ctx = get_context('spawn')
+        shared = preload_inputs(ctx, df.uid)
         ranks, lock = ctx.SimpleQueue(), ctx.RLock()
         for rank in range(workers):
             ranks.put(rank)
         tqdm.set_lock(lock)
-        with ProcessPoolExecutor(workers, mp_context=ctx, initializer=bind_gpu, initargs=(ranks, lock)) as pool:
+        with ProcessPoolExecutor(workers, mp_context=ctx, initializer=bind_gpu, initargs=(ranks, lock, shared)) as pool:
             summary = run_splits(pool, df, labels, jobs, comparisons, pending)
     else:
         summary = run_splits(None, df, labels, jobs, comparisons, pending)
