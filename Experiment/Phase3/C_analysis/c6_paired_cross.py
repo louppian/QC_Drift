@@ -13,7 +13,9 @@ from contextlib import redirect_stdout
 from hashlib import sha256
 from itertools import chain, combinations
 from multiprocessing import get_context
+from os import getpid
 from pathlib import Path
+from time import perf_counter, strftime
 
 import numpy as np
 import pandas as pd
@@ -169,18 +171,23 @@ def train(df, labels, name, job):
 
     idx, split, src, dst, seed = job
     path = CACHE / name / 'test_preds.npz'
+    if path.is_file():
+        return
+    started = perf_counter()
     part = df.loc[idx].copy()
     part['split'] = split
     test = split == 'test'
     part[ROI] = np.where(test[:, None], labels[dst, idx], labels[src, idx])
     # Keep verbose epoch metrics out of the shared progress and ROI tables.
     path.parent.mkdir(parents=True, exist_ok=True)
-    with (path.parent / 'train.log').open('w', encoding='utf-8', buffering=1) as log, redirect_stdout(log):
+    with (path.parent / 'train.log').open('a', encoding='utf-8', buffering=1) as log, redirect_stdout(log):
+        print(f"[{strftime('%Y-%m-%d %H:%M:%S %z')}] START {name} pid={getpid()}", flush=True)
         pred = core.run_one_dorga(name, seed, core.EPOCHS, CACHE, arm=name,
                                   prepared=(part, NAMES[src], NAMES[dst]), image_cache=IMAGE_CACHE)
-    tmp = path.with_suffix('.tmp.npz')
-    np.savez(tmp, uid=part.uid.to_numpy(dtype=str)[test], preds=pred)
-    tmp.replace(path)
+        tmp = path.with_suffix('.tmp.npz')
+        np.savez(tmp, uid=part.uid.to_numpy(dtype=str)[test], preds=pred)
+        tmp.replace(path)
+        print(f"[{strftime('%Y-%m-%d %H:%M:%S %z')}] DONE {name} total={perf_counter() - started:.2f}s", flush=True)
 
 
 def predictions(df, jobs):

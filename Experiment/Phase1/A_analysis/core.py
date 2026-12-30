@@ -38,6 +38,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from time import perf_counter, strftime
 
 import numpy as np
 import pandas as pd
@@ -476,14 +477,16 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepare
     # The paired-reading driver owns row zero. Each worker has its own GPU.
     batch_bar = {}
     prefix = "  "
+    last_speed = ""
     if prepared is not None and DEVICE.type == "cuda":
         rank = torch.cuda.current_device()
         batch_bar = dict(position=rank + 1, disable=not sys.stderr.isatty(), dynamic_ncols=True)
         prefix = f"GPU {rank} {mode.split('_')[0]} {TRAIN_Y} seed {seed} "
     best_val, best_epoch, hist, since = float("inf"), -1, [], 0
     for epoch in range(1, epochs + 1):
+        epoch_start = perf_counter()
         model.train(); tr_P, tr_Y = [], []
-        for imgs, lab, rel, roi_masks, pat_gt, _ in tqdm(train_loader, desc=f"{prefix}[{epoch:03d}] train",
+        for imgs, lab, rel, roi_masks, pat_gt, _ in tqdm(train_loader, desc=f"{prefix}[{epoch:03d}] train{last_speed}",
                                                         leave=False, **batch_bar):
             imgs, lab, rel = imgs.to(DEVICE), lab.to(DEVICE), rel.to(DEVICE)
             roi_masks, pat_gt = roi_masks.to(DEVICE), pat_gt.to(DEVICE)
@@ -511,7 +514,9 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepare
 
         tr_P, tr_Y = torch.cat(tr_P).numpy(), torch.cat(tr_Y).numpy()
         tr_acc, tr_bias = (tr_P == tr_Y).mean(), (tr_P - tr_Y).mean()
+        train_end = perf_counter()
         v_acc, v_mae, v_bias, _, _, _ = evaluate_dorga(model, val_loader)
+        val_end = perf_counter()
         tag = ""
         if v_mae < best_val:
             best_val, best_epoch, since = v_mae, epoch, 0
@@ -520,19 +525,29 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepare
         else:
             since += 1
 
+        save_end = perf_counter()
         do_test = (epoch % eval_test_every == 0) or (epoch > epochs - TAIL_EPOCHS) or (epoch == epochs)
+        metrics = (f"train ACC {tr_acc:.4f} bias {tr_bias:+.4f} | "
+                   f"val ACC {v_acc:.4f} MAE {v_mae:.4f} bias {v_bias:+.4f}")
         if do_test:
             t_acc, t_mae, t_bias, t_per, _, _ = evaluate_dorga(model, test_loader)
             hist.append(dict(epoch=epoch, tr_bias=float(tr_bias), val_bias=float(v_bias),
                              test_bias=float(t_bias), test_acc=float(t_acc), test_mae=float(t_mae)))
             roi_bias = "  ".join(f"{r} {t_per[r][2]:+.3f}" for r in ROI)
-            print(f"  [{epoch:03d}/{epochs}] train ACC {tr_acc:.4f} bias {tr_bias:+.4f} | "
-                  f"val ACC {v_acc:.4f} MAE {v_mae:.4f} bias {v_bias:+.4f} | "
-                  f"TEST({TEST_Y}) ACC {t_acc:.4f} MAE {t_mae:.4f} bias {t_bias:+.4f} | [{roi_bias}]{tag}")
+            metrics += f" | TEST({TEST_Y}) ACC {t_acc:.4f} MAE {t_mae:.4f} bias {t_bias:+.4f} | [{roi_bias}]"
         else:
             hist.append(dict(epoch=epoch, tr_bias=float(tr_bias), val_bias=float(v_bias)))
-            print(f"  [{epoch:03d}/{epochs}] train ACC {tr_acc:.4f} bias {tr_bias:+.4f} | "
-                  f"val ACC {v_acc:.4f} MAE {v_mae:.4f} bias {v_bias:+.4f}{tag}")
+        if prepared is not None:
+            end = perf_counter()
+            train_s = train_end - epoch_start
+            per_batch = train_s / len(train_loader)
+            last_speed = f" (prev {per_batch:.2f}s/it)"
+            print(f"[{strftime('%Y-%m-%d %H:%M:%S %z')}] [{epoch:03d}/{epochs}] "
+                  f"epoch={end - epoch_start:.2f}s train={train_s:.2f}s ({per_batch:.2f}s/it) "
+                  f"val={val_end - train_end:.2f}s save={save_end - val_end:.2f}s "
+                  f"test={end - save_end if do_test else 0:.2f}s | {metrics}{tag}", flush=True)
+        else:
+            print(f"  [{epoch:03d}/{epochs}] {metrics}{tag}")
 
         if EARLYSTOP_PATIENCE and since >= EARLYSTOP_PATIENCE:
             print(f"  ⏹ early stop @epoch {epoch} (best={best_epoch})")
