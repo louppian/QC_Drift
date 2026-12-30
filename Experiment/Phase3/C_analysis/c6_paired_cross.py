@@ -3,14 +3,20 @@
 The same 33 patients have four readings. For each of five patient splits,
 assign reading A to 16 patients and B to the other 17. Fit both directions
 and the matched in-domain models. Only D uses both readings of every image.
+Finish one pair at a time within each patient split. All visible GPUs can
+work on the current pair, and completed predictions are shared across pairs.
 """
 import sys
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import redirect_stdout
 from hashlib import sha256
-from itertools import combinations
+from itertools import chain, combinations
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -20,6 +26,7 @@ from Experiment.Phase3.C_analysis import common as phase3
 ROI = phase1.ROI
 NAMES = ('original', 'reread', 'reader1', 'reader2')
 PAIRS = tuple(combinations(range(4), 2))
+SPLITS = range(5)
 CACHE = ROOT / 'checkpoint/Phase3/c6_paired_cross'
 
 
@@ -81,7 +88,7 @@ def plan(df, labels):
                 runs.append(register(part, src, src, seed, 'E2'))
         return runs
 
-    for rep in range(5):
+    for rep in SPLITS:
         group = np.random.default_rng(rep).permutation(patients)[:16]
         # The original matching helper uses year as a two-group identifier.
         frame['year'] = np.where(frame.patient.isin(group), 2024, 2026)
@@ -93,26 +100,29 @@ def plan(df, labels):
     return jobs, comparisons
 
 
-def train(rank, workers, df, labels, jobs):
+def bind_gpu(ranks, lock):
     import torch
+    torch.cuda.set_device(ranks.get())
+    tqdm.set_lock(lock)
+
+
+def train(df, labels, name, job):
     from Experiment.Phase1.A_analysis import core
 
-    torch.cuda.set_device(rank)
-    for i in range(rank, len(jobs), workers):
-        name, (idx, split, src, dst, seed) = jobs[i]
-        path = CACHE / name / 'test_preds.npz'
-        if path.is_file():
-            continue
-        print(f'[GPU {rank}] {i + 1}/{len(jobs)} {name}', flush=True)
-        part = df.loc[idx].copy()
-        part['split'] = split
-        test = split == 'test'
-        part[ROI] = np.where(test[:, None], labels[dst, idx], labels[src, idx])
+    idx, split, src, dst, seed = job
+    path = CACHE / name / 'test_preds.npz'
+    part = df.loc[idx].copy()
+    part['split'] = split
+    test = split == 'test'
+    part[ROI] = np.where(test[:, None], labels[dst, idx], labels[src, idx])
+    # Keep verbose epoch metrics out of the shared progress and ROI tables.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with (path.parent / 'train.log').open('w', encoding='utf-8', buffering=1) as log, redirect_stdout(log):
         pred = core.run_one_dorga(name, seed, core.EPOCHS, CACHE, arm=name,
                                   prepared=(part, NAMES[src], NAMES[dst]))
-        tmp = path.with_suffix('.tmp.npz')
-        np.savez(tmp, uid=part.uid.to_numpy(dtype=str)[test], preds=pred)
-        tmp.replace(path)
+    tmp = path.with_suffix('.tmp.npz')
+    np.savez(tmp, uid=part.uid.to_numpy(dtype=str)[test], preds=pred)
+    tmp.replace(path)
 
 
 def predictions(df, jobs):
@@ -127,7 +137,7 @@ def predictions(df, jobs):
     return outputs
 
 
-def summarize(df, labels, comparisons, outputs):
+def summarize(df, labels, comparisons, outputs, pairs=PAIRS, reps=SPLITS):
     patients, pid = np.unique(df.patient_id, return_inverse=True)
     size = np.bincount(pid)
     paired = phase3.draws(tuple(patients))
@@ -152,14 +162,14 @@ def summarize(df, labels, comparisons, outputs):
         return np.percentile(boot, [2.5, 97.5], axis=0) - boot.mean(0) + point
 
     rows = []
-    for a, b in PAIRS:
+    for a, b in pairs:
         diff = labels[b] - labels[a]
         totals = np.zeros((len(size), 4))
         np.add.at(totals, pid, diff)
         d = diff.mean(0)
         dl, dh = np.percentile((paired @ totals) / (paired @ size)[:, None], [2.5, 97.5], axis=0)
         estimates, obs_boot, corr_boot = [], [], []
-        for rep in range(5):
+        for rep in reps:
             fwd, rev, ma, mb = comparisons[rep, a, b]
             f, bf, ib = bias(fwd, b, True)
             r, br, ia = bias(rev, a, True)
@@ -183,30 +193,63 @@ def summarize(df, labels, comparisons, outputs):
     return pd.DataFrame(rows)
 
 
+def run_splits(pool, df, labels, jobs, comparisons, pending):
+    outputs = {}
+    for rep in SPLITS:
+        print(f'\n=== Patient split {rep + 1}/{len(SPLITS)} ===', flush=True)
+        for number, (a, b) in enumerate(PAIRS, 1):
+            title = f'Split {rep + 1}/{len(SPLITS)} | Pair {number}/{len(PAIRS)} {NAMES[a]} vs {NAMES[b]}'
+            keys = list(dict.fromkeys(chain.from_iterable(comparisons[rep, a, b])))
+            todo = [k for k in keys if k in pending]
+            reused = len(keys) - len(todo)
+            print(f'{title} | {len(todo)} new, {reused} reused', flush=True)
+            # Submit only this pair. A fast GPU cannot start the next split.
+            with tqdm(total=len(keys), initial=reused, desc=title, unit='model', dynamic_ncols=True) as bar:
+                futures = [pool.submit(train, df, labels, k, jobs[k]) for k in todo]
+                for future in as_completed(futures):
+                    future.result()
+                    bar.update()
+            pending.difference_update(todo)
+            outputs.update(predictions(df, {k: jobs[k] for k in keys if k not in outputs}))
+            result = summarize(df, labels, comparisons, outputs, pairs=[(a, b)], reps=[rep])
+            cols = ['roi', 'D', 'D_low', 'D_high', 'naive', 'delta_obs', 'obs_low', 'obs_high',
+                    'delta_corr', 'corr_low', 'corr_high']
+            table = result[cols].to_string(index=False, float_format='{:+.4f}'.format)
+            print(f'{title} complete | {len(jobs) - len(pending)}/{len(jobs)} models | current split, 95% CI\n{table}',
+                  flush=True)
+    return summarize(df, labels, comparisons, outputs)
+
+
 def main():
     import torch
     from Experiment.Phase1.A_analysis import core
 
     df, labels = load_data(core.CSV_PATH)
     jobs, comparisons = plan(df, labels)
-    pending = [(k, v) for k, v in jobs.items() if not (CACHE / k / 'test_preds.npz').is_file()]
+    pending = {k for k in jobs if not (CACHE / k / 'test_preds.npz').is_file()}
     print(f'{len(jobs)} models, {len(pending)} remaining', flush=True)
+    workers = min(torch.cuda.device_count(), len(pending))
     if pending:
         if not core.MRM_W.is_file():
             raise FileNotFoundError(core.MRM_W)
         for uid in df.uid:
             core._resolve_img(uid)
             core._resolve_mask(uid)
-        workers = min(torch.cuda.device_count(), len(pending))
         if not workers:
             raise RuntimeError('DORGA training requires a visible CUDA GPU')
-        if workers == 1:
-            train(0, 1, df, labels, pending)
-        else:
-            torch.multiprocessing.spawn(train, args=(workers, df, labels, pending), nprocs=workers)
-    summary = summarize(df, labels, comparisons, predictions(df, jobs))
+    if workers:
+        ctx = get_context('spawn')
+        ranks, lock = ctx.SimpleQueue(), ctx.RLock()
+        for rank in range(workers):
+            ranks.put(rank)
+        tqdm.set_lock(lock)
+        with ProcessPoolExecutor(workers, mp_context=ctx, initializer=bind_gpu, initargs=(ranks, lock)) as pool:
+            summary = run_splits(pool, df, labels, jobs, comparisons, pending)
+    else:
+        summary = run_splits(None, df, labels, jobs, comparisons, pending)
     phase3.save(summary, 'c6_paired_cross')
-    print(summary.to_string(index=False, float_format='{:+.4f}'.format))
+    print('\n=== Final results across all five patient splits ===', flush=True)
+    print(summary.to_string(index=False, float_format='{:+.4f}'.format), flush=True)
 
 
 if __name__ == '__main__':

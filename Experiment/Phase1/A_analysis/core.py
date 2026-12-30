@@ -466,10 +466,18 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepare
     run_dir = root / (arm if arm else f"{mode}_s{seed}")
     run_dir.mkdir(parents=True, exist_ok=True)
 
+    # The paired-reading driver owns row zero. Each worker has its own GPU.
+    batch_bar = {}
+    prefix = "  "
+    if prepared is not None and DEVICE.type == "cuda":
+        rank = torch.cuda.current_device()
+        batch_bar = dict(position=rank + 1, disable=not sys.stderr.isatty(), dynamic_ncols=True)
+        prefix = f"GPU {rank} {mode.split('_')[0]} {TRAIN_Y} seed {seed} "
     best_val, best_epoch, hist, since = float("inf"), -1, [], 0
     for epoch in range(1, epochs + 1):
         model.train(); tr_P, tr_Y = [], []
-        for imgs, lab, rel, roi_masks, pat_gt, _ in tqdm(train_loader, desc=f"  [{epoch:03d}] train", leave=False):
+        for imgs, lab, rel, roi_masks, pat_gt, _ in tqdm(train_loader, desc=f"{prefix}[{epoch:03d}] train",
+                                                        leave=False, **batch_bar):
             imgs, lab, rel = imgs.to(DEVICE), lab.to(DEVICE), rel.to(DEVICE)
             roi_masks, pat_gt = roi_masks.to(DEVICE), pat_gt.to(DEVICE)
             optimizer.zero_grad(set_to_none=True)
