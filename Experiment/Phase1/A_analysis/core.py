@@ -421,10 +421,17 @@ def patient_bootstrap_ci(P, Y, patients, n_boot=5000, seed=0):
 # ═══════════════════════════════════════════════════════════
 # DORGA arm 학습
 # ═══════════════════════════════════════════════════════════
-def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None):
+def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None, prepared=None):
+    """For a supplied split, return best-validation predictions in test row order.
+
+    The caller scores these predictions against each applicable reading. Only
+    the original year-based runs write the Phase 1 results and history.
+    """
     set_seed(seed)
-    df = pd.read_csv(CSV_PATH)
-    df, TRAIN_Y, TEST_Y = make_split(df, mode, seed)
+    if prepared is None:
+        df, TRAIN_Y, TEST_Y = make_split(pd.read_csv(CSV_PATH), mode, seed)
+    else:
+        df, TRAIN_Y, TEST_Y = prepared
     df = gen_patterns(df, seed)
     pi_g, pi_p = compute_priors(df)
 
@@ -522,11 +529,14 @@ def run_one_dorga(mode, seed, epochs, root, eval_test_every=1, arm=None):
         model.load_state_dict(torch.load(bvp, map_location=DEVICE, weights_only=False)["state_dict"])
         print(f"  ↻ best_val 모델 로드(epoch {best_epoch}) → 최종 test")
     acc, mae, bias, per, P, Y = evaluate_dorga(model, test_loader)
-    _write_results(run_dir, "dorga", mode, seed, TRAIN_Y, TEST_Y, df, epochs, best_epoch,
-                   best_val, acc, mae, bias, per, hist, P, Y, test_patients, seed)
+    if prepared is None:
+        _write_results(run_dir, "dorga", mode, seed, TRAIN_Y, TEST_Y, df, epochs, best_epoch,
+                       best_val, acc, mae, bias, per, hist, P, Y, test_patients, seed)
     del model, vit, optimizer
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    if prepared is not None:
+        return P
 
 
 # ═══════════════════════════════════════════════════════════
